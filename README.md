@@ -1,7 +1,7 @@
 # GDIM 31 Final: 3D
 ## Devlogs
 ### Milestone 1
-TODO.
+ONe Problem that I encountered during the project was having the movement be all funky. Whenever I would move the player would bounce up and down in frustrasting fashion. I was orignally planning on leaving it but I went back to the code to Identify where the problem was. The Rigidbody had originally been able to keep uncontrolled movement and vertical velocity. So i chaned it to making the horizanotal velocity being reset every frame to moveSpeed * Movedirection. Now the vertical velocity is zero when grounded so that the player only moves upward if they are jumping.
 
 ### Milestone 2
 TODO.
