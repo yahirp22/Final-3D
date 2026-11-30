@@ -16,20 +16,53 @@ public class NPC : MonoBehaviour
     // You don't need to code anything in this method :)
     private void Start()
     {
-        _playerTransform = GameObject.FindWithTag("Player").transform;
+        GameObject player = GameObject.FindWithTag("Player");
+        if (player != null)
+        {
+            _playerTransform = player.transform;
+        }
+
+        if (_navAgent == null || _navAgent.gameObject != gameObject)
+        {
+            _navAgent = GetComponent<NavMeshAgent>();
+            if (_navAgent == null)
+            {
+                _navAgent = gameObject.AddComponent<NavMeshAgent>();
+            }
+
+            _navAgent.radius = 0.5f;
+            _navAgent.height = 0.75f;
+            _navAgent.speed = 3.5f;
+            _navAgent.acceleration = 8.0f;
+        }
+
+        if (_navAgent != null)
+        {
+            if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5.0f,
+                NavMesh.AllAreas))
+            {
+                transform.position = hit.position;
+                _navAgent.enabled = true;
+                _navAgent.Warp(hit.position);
+            }
+        }
     }
 
     // ------------------------------------------------------------------------
     private void Update()
     {
-        if (Vector3.Distance(transform.position, _playerTransform.position) <= _interactDistance)
+        if (_playerTransform != null &&
+            Vector3.Distance(transform.position, _playerTransform.position) <= _interactDistance &&
+            _navAgent.isOnNavMesh)
         {
-            // Use the GetPositionAwayFromPlayer() method to set this object's
-            //      NavMeshAgent destination.
-            // If used properly, this will make the NPC run away from the player.
+            _navAgent.SetDestination(GetPositionAwayFromPlayer());
         }
 
-        _animator.SetBool("running", _navAgent.velocity.magnitude > 0.0f);
+        if (_animator != null)
+        {
+            _animator.SetBool("running", _navAgent != null &&
+                _navAgent.velocity.magnitude > 0.0f);
+        }
     }
 
     // ------------------------------------------------------------------------
@@ -51,14 +84,24 @@ public class NPC : MonoBehaviour
     public void PickUp ()
     {
         _wasCaptured = true;
-        _navAgent.enabled = false;
+        if (_navAgent != null)
+        {
+            _navAgent.enabled = false;
+        }
         enabled = false;
-        _animator.SetBool("trapped", true);
+        if (_animator != null)
+        {
+            _animator.SetBool("trapped", true);
+        }
     }
 
     // ------------------------------------------------------------------------
-    // Add a built-in Unity method to detect COLLISIONS.
-    // IF this NPC was previously captured in the Katamari,
-    //      then when it collides with something,
-    //      it should explode.
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (_wasCaptured)
+        {
+            Instantiate(_explosionVFX, transform.position, Quaternion.identity);
+            Destroy(gameObject);
+        }
+    }
 }
